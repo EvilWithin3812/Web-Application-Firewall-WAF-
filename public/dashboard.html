@@ -1,0 +1,60 @@
+<!-- public/dashboard.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>WAF Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:20px}
+    table{border-collapse:collapse;width:100%}
+    th,td{padding:8px;border:1px solid #ddd;text-align:left}
+    header{display:flex;gap:20px;align-items:center}
+    .badge{padding:6px 10px;background:#f0f0f0;border-radius:6px}
+    button{padding:8px 12px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>WAF Dashboard</h1>
+    <div class="badge" id="count">Loading...</div>
+    <div style="margin-left:auto">
+      <button id="clearBtn">Clear logs</button>
+    </div>
+  </header>
+  <p>Shows last blocked requests (in-memory).</p>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Time</th><th>IP</th><th>Method</th><th>URL</th><th>Reason</th><th>Summary</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <script>
+    async function fetchLogs(){
+      try{
+        const res = await fetch('/api/logs');
+        const json = await res.json();
+        document.getElementById('count').innerText = json.count + ' blocked';
+        const tbody = document.getElementById('tbody');
+        tbody.innerHTML = '';
+        (json.logs || []).forEach(log => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${log.id}</td><td>${log.time}</td><td>${log.ip}</td><td>${log.method}</td><td>${log.url}</td><td>${log.reason}</td><td>${log.summary||''}</td>`;
+          tbody.appendChild(tr);
+        });
+      } catch(e){
+        console.error(e);
+      }
+    }
+    document.getElementById('clearBtn').addEventListener('click', async ()=>{
+      await fetch('/api/clear-logs', {method:'POST'});
+      fetchLogs();
+    });
+
+    // poll
+    fetchLogs();
+    setInterval(fetchLogs, 2000);
+  </script>
+</body>
+</html>
