@@ -179,6 +179,27 @@ function inspectRequest(req) {
 function getLogs() {
   return LOGS;
 }
+
+function getStats() {
+  const byReason = {};
+  const byMethod = {};
+  const byIp = {};
+
+  for (const log of LOGS) {
+    byReason[log.reason] = (byReason[log.reason] || 0) + 1;
+    byMethod[log.method] = (byMethod[log.method] || 0) + 1;
+    byIp[log.ip] = (byIp[log.ip] || 0) + 1;
+  }
+
+  return {
+    totalBlocked: LOGS.length,
+    lastBlockedAt: LOGS[0] ? LOGS[0].time : null,
+    byReason,
+    byMethod,
+    byIp
+  };
+}
+
 function clearLogs() {
   LOGS.length = 0;
 }
@@ -186,5 +207,8 @@ function clearLogs() {
 module.exports = {
   inspectRequest,
   getLogs,
+  getStats,
   clearLogs
 };
+
+module.exports = require('./lib/waf-engine');

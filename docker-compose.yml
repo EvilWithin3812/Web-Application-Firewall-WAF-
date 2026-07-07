@@ -1,0 +1,27 @@
+services:
+  target:
+    image: node:22-alpine
+    working_dir: /app
+    command: node target.js
+    volumes:
+      - .:/app
+    ports:
+      - "9000:9000"
+
+  waf:
+    build: .
+    depends_on:
+      - target
+    environment:
+      PORT: "8080"
+      TARGET: "http://target:9000"
+      DASHBOARD_USER: "admin"
+      DASHBOARD_PASS: "admin"
+      WAF_DATA_DIR: "/app/data"
+    ports:
+      - "8080:8080"
+    volumes:
+      - waf-data:/app/data
+
+volumes:
+  waf-data:

@@ -1,60 +1,976 @@
-<!-- public/dashboard.html -->
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>WAF Dashboard</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WAF Command Center</title>
   <style>
-    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:20px}
-    table{border-collapse:collapse;width:100%}
-    th,td{padding:8px;border:1px solid #ddd;text-align:left}
-    header{display:flex;gap:20px;align-items:center}
-    .badge{padding:6px 10px;background:#f0f0f0;border-radius:6px}
-    button{padding:8px 12px;border-radius:6px}
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-soft: #f9fbff;
+      --text: #121826;
+      --muted: #607089;
+      --border: #dce3ef;
+      --accent: #1267d6;
+      --accent-strong: #0d4faa;
+      --danger: #c83232;
+      --danger-soft: #ffe8e8;
+      --ok: #138a55;
+      --shadow: 0 18px 50px rgba(28, 39, 62, 0.10);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: radial-gradient(circle at top left, rgba(18, 103, 214, 0.12), transparent 34rem),
+        linear-gradient(180deg, #ffffff 0, var(--bg) 26rem);
+    }
+
+    button, input, select { font: inherit; }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 0.7rem 0.95rem;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    button:hover {
+      background: var(--accent-strong);
+      box-shadow: 0 10px 22px rgba(18, 103, 214, 0.18);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: #eef3fb;
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      background: #e1e9f5;
+      box-shadow: none;
+    }
+
+    button.danger { background: var(--danger); }
+    button.danger:hover { background: #a92222; }
+
+    .app {
+      width: min(1360px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent-strong);
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--ok);
+      box-shadow: 0 0 0 5px rgba(19, 138, 85, 0.12);
+    }
+
+    h1 {
+      margin: 8px 0 6px;
+      font-size: clamp(2rem, 4vw, 4.25rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+      max-width: 780px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.55;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .grid { display: grid; gap: 16px; }
+
+    .stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat {
+      padding: 18px;
+      min-height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      line-height: 1.1;
+      margin-top: 10px;
+    }
+
+    .stat small {
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .main {
+      grid-template-columns: minmax(0, 1.7fr) minmax(340px, 0.8fr);
+      align-items: start;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .panel-header h2, .section h2 {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .field {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      color: var(--text);
+      min-width: 150px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 590px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 850px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-soft);
+      z-index: 1;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td { font-size: 0.92rem; }
+
+    .mono {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.86rem;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 0.35rem 0.65rem;
+      font-weight: 800;
+      font-size: 0.76rem;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .pill.danger {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .pill.low { color: #41546f; background: #edf2f8; }
+    .pill.medium { color: #8a5a00; background: #fff2cc; }
+    .pill.high { color: #a24000; background: #ffe1cc; }
+    .pill.critical { color: var(--danger); background: var(--danger-soft); }
+
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: #f8fbff; }
+
+    .side { display: grid; gap: 16px; }
+    .section { padding: 18px; }
+    .section h2 { margin-bottom: 12px; }
+    .muted { color: var(--muted); }
+    .chart { display: grid; gap: 12px; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 0.8fr) minmax(140px, 1fr) 38px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .bar-label {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      background: #edf2f8;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      min-width: 5px;
+      background: linear-gradient(90deg, var(--accent), #5b9df0);
+      border-radius: inherit;
+    }
+
+    .lab { display: grid; gap: 10px; }
+    .lab button { width: 100%; text-align: left; }
+
+    .lab-result {
+      min-height: 50px;
+      border: 1px solid var(--border);
+      background: var(--panel-soft);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .stack { display: grid; gap: 10px; }
+    .rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .rule-row:last-child { border-bottom: 0; }
+    .rule-row label { font-weight: 700; }
+    .rule-row input[type="number"] { width: 92px; min-width: 0; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(18, 24, 38, 0.48);
+      z-index: 10;
+    }
+
+    .modal.hidden { display: none; }
+
+    .modal-panel {
+      width: min(860px, 100%);
+      max-height: min(760px, calc(100vh - 40px));
+      overflow: auto;
+      background: var(--panel);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .modal-body { padding: 18px; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .detail-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--panel-soft);
+    }
+    .detail-box strong { display: block; margin-bottom: 6px; }
+
+    .empty {
+      padding: 48px 18px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 980px) {
+      .topbar, .main { grid-template-columns: 1fr; }
+      .topbar { display: grid; }
+      .toolbar { justify-content: flex-start; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100% - 20px, 1360px);
+        padding-top: 18px;
+      }
+
+      .stats { grid-template-columns: 1fr; }
+
+      .panel-header, .filters {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .field, .filters button { width: 100%; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>WAF Dashboard</h1>
-    <div class="badge" id="count">Loading...</div>
-    <div style="margin-left:auto">
-      <button id="clearBtn">Clear logs</button>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow"><span class="status-dot" id="statusDot"></span><span id="serviceStatus">Checking proxy</span></div>
+        <h1>WAF Command Center</h1>
+        <p class="subtitle">Live view of blocked requests, attack signatures, and proxy health for this Web Application Firewall.</p>
+      </div>
+      <div class="toolbar">
+        <button class="secondary" id="refreshBtn" type="button">Refresh</button>
+        <button class="secondary" id="exportJsonBtn" type="button">Export JSON</button>
+        <button class="secondary" id="exportCsvBtn" type="button">Export CSV</button>
+        <button class="danger" id="clearBtn" type="button">Clear Logs</button>
+      </div>
+    </header>
+
+    <section class="grid stats" aria-label="WAF summary">
+      <article class="card stat">
+        <span>Blocked Requests</span>
+        <strong id="totalBlocked">0</strong>
+        <small id="blockedHint">No attacks blocked yet</small>
+      </article>
+      <article class="card stat">
+        <span>Top Signature</span>
+        <strong id="topReason">None</strong>
+        <small>Most frequent detection rule</small>
+      </article>
+      <article class="card stat">
+        <span>Protected Target</span>
+        <strong id="targetHost">Loading</strong>
+        <small id="targetUrl">Waiting for server health</small>
+      </article>
+      <article class="card stat">
+        <span>Last Block</span>
+        <strong id="lastBlocked">Never</strong>
+        <small id="lastRefresh">Not refreshed yet</small>
+      </article>
+    </section>
+
+    <section class="grid main">
+      <article class="card">
+        <div class="panel-header">
+          <h2>Blocked Request Log</h2>
+          <div class="filters">
+            <input class="field" id="searchInput" type="search" placeholder="Search URL, IP, payload" />
+            <select class="field" id="reasonFilter">
+              <option value="">All reasons</option>
+            </select>
+            <select class="field" id="severityFilter">
+              <option value="">All severities</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Time</th>
+                <th>Source</th>
+                <th>Request</th>
+                <th>Severity</th>
+                <th>Reason</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+          <div class="empty hidden" id="emptyState">No matching blocked requests.</div>
+        </div>
+      </article>
+
+      <aside class="side">
+        <section class="card section">
+          <h2>Attack Mix</h2>
+          <div class="chart" id="reasonChart"></div>
+        </section>
+
+        <section class="card section">
+          <h2>Rule Controls</h2>
+          <div class="stack" id="rulePanel"></div>
+        </section>
+
+        <section class="card section">
+          <h2>Request Lab</h2>
+          <p class="muted">Generate safe test traffic against the local proxy and watch the log update.</p>
+          <div class="lab">
+            <button type="button" data-test="clean">Send clean request</button>
+            <button type="button" data-test="sqli">Trigger SQL injection block</button>
+            <button type="button" data-test="xss">Trigger XSS block</button>
+            <button type="button" data-test="csrf">Trigger CSRF origin mismatch</button>
+            <button type="button" data-test="traversal">Trigger path traversal block</button>
+            <button type="button" data-test="cmd">Trigger command injection block</button>
+            <button type="button" data-test="ssrf">Trigger SSRF block</button>
+            <button type="button" data-test="template">Trigger template injection block</button>
+            <button type="button" data-test="xxe">Trigger XML/XXE block</button>
+            <button type="button" data-test="redirect">Trigger open redirect block</button>
+            <button type="button" data-test="nosql">Trigger NoSQL injection block</button>
+          </div>
+          <div class="lab-result mono" id="labResult">Ready.</div>
+        </section>
+
+        <section class="card section">
+          <h2>Proxy Details</h2>
+          <p class="muted mono" id="proxyDetails">Loading health data...</p>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-panel">
+      <div class="panel-header">
+        <h2 id="detailTitle">Blocked Request Details</h2>
+        <button class="secondary" id="closeDetailBtn" type="button">Close</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
     </div>
-  </header>
-  <p>Shows last blocked requests (in-memory).</p>
-  <table>
-    <thead>
-      <tr><th>#</th><th>Time</th><th>IP</th><th>Method</th><th>URL</th><th>Reason</th><th>Summary</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+  </div>
 
   <script>
-    async function fetchLogs(){
-      try{
-        const res = await fetch('/api/logs');
-        const json = await res.json();
-        document.getElementById('count').innerText = json.count + ' blocked';
-        const tbody = document.getElementById('tbody');
-        tbody.innerHTML = '';
-        (json.logs || []).forEach(log => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `<td>${log.id}</td><td>${log.time}</td><td>${log.ip}</td><td>${log.method}</td><td>${log.url}</td><td>${log.reason}</td><td>${log.summary||''}</td>`;
-          tbody.appendChild(tr);
-        });
-      } catch(e){
-        console.error(e);
+    const state = {
+      logs: [],
+      stats: {},
+      health: null,
+      rules: {},
+      error: '',
+      search: '',
+      reason: '',
+      severity: '',
+      eventSource: null
+    };
+
+    const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:8080' : '';
+
+    function apiFetch(path, options) {
+      return fetch(API_BASE + path, options);
+    }
+
+    const els = {
+      serviceStatus: document.querySelector('#serviceStatus'),
+      statusDot: document.querySelector('#statusDot'),
+      totalBlocked: document.querySelector('#totalBlocked'),
+      blockedHint: document.querySelector('#blockedHint'),
+      topReason: document.querySelector('#topReason'),
+      targetHost: document.querySelector('#targetHost'),
+      targetUrl: document.querySelector('#targetUrl'),
+      lastBlocked: document.querySelector('#lastBlocked'),
+      lastRefresh: document.querySelector('#lastRefresh'),
+      logBody: document.querySelector('#logBody'),
+      emptyState: document.querySelector('#emptyState'),
+      reasonFilter: document.querySelector('#reasonFilter'),
+      severityFilter: document.querySelector('#severityFilter'),
+      searchInput: document.querySelector('#searchInput'),
+      reasonChart: document.querySelector('#reasonChart'),
+      proxyDetails: document.querySelector('#proxyDetails'),
+      labResult: document.querySelector('#labResult'),
+      rulePanel: document.querySelector('#rulePanel'),
+      exportJsonBtn: document.querySelector('#exportJsonBtn'),
+      exportCsvBtn: document.querySelector('#exportCsvBtn'),
+      detailModal: document.querySelector('#detailModal'),
+      detailBody: document.querySelector('#detailBody'),
+      closeDetailBtn: document.querySelector('#closeDetailBtn')
+    };
+
+    function formatDate(value) {
+      if (!value) return 'Never';
+      return new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        month: 'short',
+        day: 'numeric'
+      }).format(new Date(value));
+    }
+
+    function relativeTime(value) {
+      if (!value) return 'No block events recorded';
+      const seconds = Math.max(1, Math.round((Date.now() - new Date(value).getTime()) / 1000));
+      if (seconds < 60) return seconds + 's ago';
+      const minutes = Math.round(seconds / 60);
+      if (minutes < 60) return minutes + 'm ago';
+      const hours = Math.round(minutes / 60);
+      return hours + 'h ago';
+    }
+
+    function topEntry(obj) {
+      return Object.entries(obj || {}).sort((a, b) => b[1] - a[1])[0] || null;
+    }
+
+    function textCell(value, className) {
+      const td = document.createElement('td');
+      if (className) td.className = className;
+      td.textContent = value || '';
+      return td;
+    }
+
+    function renderSummary() {
+      const topReason = topEntry(state.stats.byReason);
+      let target;
+
+      try {
+        target = state.health ? new URL(state.health.target) : null;
+      } catch {
+        target = null;
+      }
+
+      els.totalBlocked.textContent = state.stats.totalBlocked || 0;
+      els.blockedHint.textContent = state.stats.totalBlocked ? 'Latest: ' + relativeTime(state.stats.lastBlockedAt) : 'No attacks blocked yet';
+      els.topReason.textContent = topReason ? topReason[0] : 'None';
+      els.targetHost.textContent = target ? target.host : 'Unknown';
+      els.targetUrl.textContent = state.health ? state.health.target : 'Waiting for server health';
+      els.lastBlocked.textContent = formatDate(state.stats.lastBlockedAt);
+      els.lastRefresh.textContent = 'Refreshed ' + new Date().toLocaleTimeString();
+      els.proxyDetails.textContent = state.health
+        ? `Service: ${state.health.service}\nPort: ${state.health.port}\nTarget: ${state.health.target}\nUptime: ${state.health.uptimeSeconds}s${API_BASE ? '\nAPI: ' + API_BASE : ''}`
+        : 'Health endpoint unavailable.';
+    }
+
+    function renderReasonFilter() {
+      const reasons = Object.keys(state.stats.byReason || {}).sort();
+      const selected = state.reason;
+      els.reasonFilter.replaceChildren(new Option('All reasons', ''));
+      for (const reason of reasons) {
+        els.reasonFilter.appendChild(new Option(reason, reason));
+      }
+      els.reasonFilter.value = selected;
+    }
+
+    function renderSeverityFilter() {
+      const severities = Object.keys(state.stats.bySeverity || {}).sort();
+      const selected = state.severity;
+      els.severityFilter.replaceChildren(new Option('All severities', ''));
+      for (const severity of severities) {
+        els.severityFilter.appendChild(new Option(severity, severity));
+      }
+      els.severityFilter.value = selected;
+    }
+
+    function filteredLogs() {
+      const term = state.search.trim().toLowerCase();
+      return state.logs.filter((log) => {
+        if (state.reason && log.reason !== state.reason) return false;
+        if (state.severity && log.severity !== state.severity) return false;
+        if (!term) return true;
+        return [log.ip, log.method, log.url, log.severity, log.category, log.reason, log.summary]
+          .join(' ')
+          .toLowerCase()
+          .includes(term);
+      });
+    }
+
+    function severityPill(severity) {
+      const pill = document.createElement('span');
+      pill.className = 'pill ' + (severity || 'low');
+      pill.textContent = severity || 'low';
+      return pill;
+    }
+
+    function renderTable() {
+      const rows = filteredLogs();
+      els.logBody.replaceChildren();
+      els.emptyState.classList.toggle('hidden', rows.length !== 0);
+
+      for (const log of rows) {
+        const tr = document.createElement('tr');
+        tr.className = 'clickable';
+        tr.addEventListener('click', () => showDetails(log));
+        tr.appendChild(textCell('#' + log.id, 'mono'));
+        tr.appendChild(textCell(formatDate(log.time)));
+        tr.appendChild(textCell(log.ip, 'mono'));
+        tr.appendChild(textCell(`${log.method} ${log.url}`, 'mono'));
+
+        const severity = document.createElement('td');
+        severity.appendChild(severityPill(log.severity));
+        tr.appendChild(severity);
+
+        const reason = document.createElement('td');
+        const pill = document.createElement('span');
+        pill.className = 'pill danger';
+        pill.textContent = log.reason;
+        reason.appendChild(pill);
+        tr.appendChild(reason);
+
+        tr.appendChild(textCell(log.summary || 'No payload captured', 'mono'));
+        els.logBody.appendChild(tr);
       }
     }
-    document.getElementById('clearBtn').addEventListener('click', async ()=>{
-      await fetch('/api/clear-logs', {method:'POST'});
-      fetchLogs();
+
+    function detailBox(label, value, className) {
+      const box = document.createElement('div');
+      box.className = 'detail-box';
+      const title = document.createElement('strong');
+      title.textContent = label;
+      const body = document.createElement('div');
+      body.className = className || 'mono';
+      body.textContent = value || 'None';
+      box.append(title, body);
+      return box;
+    }
+
+    function showDetails(log) {
+      const grid = document.createElement('div');
+      grid.className = 'detail-grid';
+      grid.append(
+        detailBox('ID', '#' + log.id),
+        detailBox('Time', log.time),
+        detailBox('Source IP', log.ip),
+        detailBox('User-Agent', log.ua),
+        detailBox('Method', log.method),
+        detailBox('URL', log.url),
+        detailBox('Severity', log.severity),
+        detailBox('Category', log.category),
+        detailBox('Reason', log.reason),
+        detailBox('Matched Pattern', log.matchedPattern)
+      );
+
+      const headers = detailBox('Headers', JSON.stringify(log.headers || {}, null, 2));
+      const body = detailBox('Body', log.body || 'No parsed body captured');
+      const evidence = detailBox('Evidence', log.summary || 'No summary captured');
+      const normalized = detailBox('Normalized Input', log.normalized || 'No normalized input captured');
+
+      els.detailBody.replaceChildren(grid, headers, body, evidence, normalized);
+      els.detailModal.classList.remove('hidden');
+    }
+
+    function renderChart() {
+      const entries = Object.entries(state.stats.byReason || {}).sort((a, b) => b[1] - a[1]);
+      els.reasonChart.replaceChildren();
+
+      if (!entries.length) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'No attack signatures yet.';
+        els.reasonChart.appendChild(empty);
+        return;
+      }
+
+      const max = Math.max(...entries.map((entry) => entry[1]));
+      for (const [reason, count] of entries) {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+
+        const label = document.createElement('div');
+        label.className = 'bar-label';
+        label.title = reason;
+        label.textContent = reason;
+
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.width = Math.max(8, Math.round((count / max) * 100)) + '%';
+        track.appendChild(bar);
+
+        const value = document.createElement('strong');
+        value.textContent = count;
+
+        row.append(label, track, value);
+        els.reasonChart.appendChild(row);
+      }
+    }
+
+    function ruleLabel(key) {
+      return {
+        sqli: 'SQL injection',
+        xss: 'XSS',
+        csrf: 'CSRF',
+        advancedAttacks: 'Advanced attack signatures',
+        suspiciousUserAgent: 'Suspicious user-agent',
+        suspiciousHeaders: 'Suspicious headers'
+      }[key] || key;
+    }
+
+    async function saveRules(patch) {
+      const response = await apiFetch('/api/rules', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (!response.ok) throw new Error('Could not save rule settings');
+      const payload = await response.json();
+      state.rules = payload.rules || {};
+      renderRules();
+      await loadDashboard();
+    }
+
+    function renderRules() {
+      const rules = state.rules || {};
+      els.rulePanel.replaceChildren();
+
+      for (const key of ['sqli', 'xss', 'csrf', 'advancedAttacks', 'suspiciousUserAgent', 'suspiciousHeaders']) {
+        const row = document.createElement('div');
+        row.className = 'rule-row';
+        const label = document.createElement('label');
+        label.textContent = ruleLabel(key);
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = rules[key] !== false;
+        checkbox.addEventListener('change', () => saveRules({ [key]: checkbox.checked }).catch((error) => {
+          checkbox.checked = !checkbox.checked;
+          els.labResult.textContent = error.message;
+        }));
+        row.append(label, checkbox);
+        els.rulePanel.appendChild(row);
+      }
+
+      const rate = rules.rateLimit || {};
+      const enabledRow = document.createElement('div');
+      enabledRow.className = 'rule-row';
+      const enabledLabel = document.createElement('label');
+      enabledLabel.textContent = 'Rate limiting';
+      const enabled = document.createElement('input');
+      enabled.type = 'checkbox';
+      enabled.checked = rate.enabled !== false;
+      enabled.addEventListener('change', () => saveRules({ rateLimit: { enabled: enabled.checked } }).catch((error) => {
+        enabled.checked = !enabled.checked;
+        els.labResult.textContent = error.message;
+      }));
+      enabledRow.append(enabledLabel, enabled);
+      els.rulePanel.appendChild(enabledRow);
+
+      for (const [key, labelText] of [['max', 'Requests'], ['windowMs', 'Window ms']]) {
+        const row = document.createElement('div');
+        row.className = 'rule-row';
+        const label = document.createElement('label');
+        label.textContent = labelText;
+        const input = document.createElement('input');
+        input.className = 'field';
+        input.type = 'number';
+        input.min = key === 'max' ? '1' : '1000';
+        input.value = rate[key] || (key === 'max' ? 100 : 60000);
+        input.addEventListener('change', () => {
+          const value = Number(input.value);
+          if (!Number.isFinite(value)) return;
+          saveRules({ rateLimit: { [key]: value } }).catch((error) => {
+            els.labResult.textContent = error.message;
+          });
+        });
+        row.append(label, input);
+        els.rulePanel.appendChild(row);
+      }
+    }
+
+    function render() {
+      renderSummary();
+      renderReasonFilter();
+      renderSeverityFilter();
+      renderTable();
+      renderChart();
+      renderRules();
+    }
+
+    async function loadDashboard() {
+      try {
+        const [healthRes, logsRes, statsRes, rulesRes] = await Promise.all([
+          apiFetch('/api/health'),
+          apiFetch('/api/logs'),
+          apiFetch('/api/stats'),
+          apiFetch('/api/rules')
+        ]);
+
+        if (!healthRes.ok || !logsRes.ok || !statsRes.ok || !rulesRes.ok) {
+          throw new Error('Dashboard API returned an error. Health: ' + healthRes.status + ', Logs: ' + logsRes.status + ', Stats: ' + statsRes.status + ', Rules: ' + rulesRes.status);
+        }
+
+        state.health = await healthRes.json();
+        const logsPayload = await logsRes.json();
+        state.stats = await statsRes.json();
+        const rulesPayload = await rulesRes.json();
+        state.logs = logsPayload.logs || [];
+        state.rules = rulesPayload.rules || {};
+        state.error = '';
+
+        els.serviceStatus.textContent = 'Proxy online';
+        els.statusDot.style.background = 'var(--ok)';
+        render();
+      } catch (error) {
+        state.error = error.message;
+        els.serviceStatus.textContent = 'Proxy unreachable';
+        els.statusDot.style.background = 'var(--danger)';
+        els.proxyDetails.textContent = `Could not load dashboard APIs.\n${error.message}\nOpen http://localhost:8080/dashboard.html or keep the WAF server running.`;
+        els.emptyState.textContent = 'Dashboard API unavailable. Check that the WAF is running on http://localhost:8080.';
+        els.emptyState.classList.remove('hidden');
+      }
+    }
+
+    function exportLogs(format) {
+      window.location.href = API_BASE + '/api/export?format=' + encodeURIComponent(format);
+    }
+
+    function connectEvents() {
+      if (state.eventSource || window.location.protocol === 'file:') return;
+
+      try {
+        const source = new EventSource('/api/events');
+        source.addEventListener('blocked', () => loadDashboard());
+        source.addEventListener('cleared', () => loadDashboard());
+        source.addEventListener('rules', () => loadDashboard());
+        source.onerror = () => {
+          source.close();
+          state.eventSource = null;
+        };
+        state.eventSource = source;
+      } catch {
+        state.eventSource = null;
+      }
+    }
+
+    async function runLabTest(kind) {
+      function csrfMismatchUrl() {
+        const port = state.health?.port || window.location.port || '8080';
+        const host = window.location.hostname === '127.0.0.1' ? 'localhost' : '127.0.0.1';
+        return `http://${host}:${port}/submit`;
+      }
+
+      const tests = {
+        clean: () => apiFetch('/info'),
+        sqli: () => apiFetch('/search?q=%27%20OR%201%3D1%20--'),
+        xss: () => apiFetch('/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comment: '<script>alert(1)<\\/script>' })
+        }),
+        csrf: () => fetch(csrfMismatchUrl(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ name: 'csrf-test' })
+        }),
+        traversal: () => apiFetch('/download?file=..%2F..%2F..%2Fetc%2Fpasswd'),
+        cmd: () => apiFetch('/diagnostics?host=localhost%3B%20whoami'),
+        ssrf: () => apiFetch('/fetch?url=http%3A%2F%2F169.254.169.254%2Flatest%2Fmeta-data'),
+        template: () => apiFetch('/preview?name=%7B%7B7*7%7D%7D'),
+        xxe: () => apiFetch('/xml', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/xml' },
+          body: '<?xml version="1.0"?><!DOCTYPE root [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><root>&xxe;</root>'
+        }),
+        redirect: () => apiFetch('/login?next=https%3A%2F%2Fevil.test%2Fcallback'),
+        nosql: () => apiFetch('/users?filter=%7B%22password%22%3A%7B%22%24ne%22%3A%22%22%7D%7D')
+      };
+
+      els.labResult.textContent = 'Sending ' + kind + ' request...';
+      try {
+        const response = await tests[kind]();
+        const text = await response.text();
+        els.labResult.textContent = `HTTP ${response.status}\n${text.slice(0, 260)}`;
+      } catch (error) {
+        els.labResult.textContent = error.message;
+      }
+      await loadDashboard();
+    }
+
+    document.querySelector('#refreshBtn').addEventListener('click', loadDashboard);
+    els.exportJsonBtn.addEventListener('click', () => exportLogs('json'));
+    els.exportCsvBtn.addEventListener('click', () => exportLogs('csv'));
+    document.querySelector('#clearBtn').addEventListener('click', async () => {
+      await apiFetch('/api/clear-logs', { method: 'POST' });
+      await loadDashboard();
+    });
+    els.searchInput.addEventListener('input', (event) => {
+      state.search = event.target.value;
+      renderTable();
+    });
+    els.reasonFilter.addEventListener('change', (event) => {
+      state.reason = event.target.value;
+      renderTable();
+    });
+    els.severityFilter.addEventListener('change', (event) => {
+      state.severity = event.target.value;
+      renderTable();
+    });
+    els.closeDetailBtn.addEventListener('click', () => els.detailModal.classList.add('hidden'));
+    els.detailModal.addEventListener('click', (event) => {
+      if (event.target === els.detailModal) els.detailModal.classList.add('hidden');
+    });
+    document.querySelectorAll('[data-test]').forEach((button) => {
+      button.addEventListener('click', () => runLabTest(button.dataset.test));
     });
 
-    // poll
-    fetchLogs();
-    setInterval(fetchLogs, 2000);
+    loadDashboard();
+    connectEvents();
+    setInterval(loadDashboard, 2500);
   </script>
 </body>
 </html>
